@@ -1,0 +1,238 @@
+// HealthOS schema. Modular by design — new providers (Apple Health, Garmin,
+// Whoop, Cronometer, lab data, supplements, habits) plug in via their own
+// tables joined to User without changing the core daily rollup.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  createdAt       DateTime @default(now())
+
+  profile         Profile?
+  goals           Goal[]
+  meals           MealLog[]
+  workouts        WorkoutLog[]
+  plannedWorkouts PlannedWorkout[]
+  daily           DailyMetric[]
+  sleep           SleepRecord[]
+  ouraReadings    OuraReading[]
+  stravaActivities StravaActivity[]
+  insights        Insight[]
+  chats           ChatMessage[]
+  tokens          IntegrationToken[]
+}
+
+model Profile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate         DateTime?
+  sex               String?
+  heightCm          Float?
+  weightKg          Float?
+  restingHrBaseline Int?
+  hrvBaseline       Float?
+  timezone          String   @default("UTC")
+  units             String   @default("metric")
+}
+
+enum Provider {
+  OURA
+  STRAVA
+  APPLE_HEALTH
+  GARMIN
+  WHOOP
+  CRONOMETER
+}
+
+model IntegrationToken {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      Provider
+  accessToken   String
+  refreshToken  String?
+  expiresAt     DateTime?
+  scope         String?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime @default(now())
+  @@unique([userId, provider])
+}
+
+// Unified daily rollup — the row the dashboard and engine read from.
+model DailyMetric {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date            DateTime
+  recoveryScore   Int?
+  sleepScore      Int?
+  readinessScore  Int?
+  hrv             Float?
+  restingHr       Int?
+  bodyTempDelta   Float?
+  activityScore   Int?
+  trainingLoad    Float?
+  acuteLoad       Float?
+  chronicLoad     Float?
+  calories        Int?
+  proteinG        Float?
+  carbsG          Float?
+  fatG            Float?
+  hydrationMl     Int?
+  mood            Int?
+  energy          Int?
+  notes           String?
+  @@unique([userId, date])
+}
+
+model SleepRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          DateTime
+  totalMin      Int
+  deepMin       Int?
+  remMin        Int?
+  lightMin      Int?
+  awakeMin      Int?
+  efficiency    Float?
+  latencyMin    Int?
+  hrLowest      Int?
+  hrAverage     Int?
+  source        Provider @default(OURA)
+  @@unique([userId, date])
+}
+
+model OuraReading {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date            DateTime
+  readinessScore  Int?
+  sleepScore      Int?
+  activityScore   Int?
+  hrv             Float?
+  restingHr       Int?
+  bodyTempDelta   Float?
+  raw             Json?
+  @@unique([userId, date])
+}
+
+model StravaActivity {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  externalId    String   @unique
+  startedAt     DateTime
+  type          String
+  distanceM     Float?
+  movingSec     Int?
+  elevationM    Float?
+  avgHr         Float?
+  maxHr         Float?
+  avgPaceSecPerKm Float?
+  trainingLoad  Float?
+  raw           Json?
+}
+
+model MealLog {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consumedAt  DateTime
+  name        String
+  calories    Int
+  proteinG    Float
+  carbsG      Float
+  fatG        Float
+  fiberG      Float?
+  source      String   @default("manual") // manual | barcode | photo | cronometer
+  notes       String?
+}
+
+model WorkoutLog {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  performedAt  DateTime
+  type         String   // strength | run | ride | mobility | other
+  title        String
+  durationMin  Int
+  rpe          Int?     // 1–10
+  load         Float?   // tonnage for strength, TSS for endurance
+  notes        String?
+  exercises    Json?    // [{name, sets:[{reps,weight}]}]
+}
+
+model PlannedWorkout {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheduledFor DateTime
+  type         String
+  title        String
+  prescription Json     // structured plan
+  status       String   @default("planned") // planned | done | skipped | adapted
+  generatedBy  String   @default("ai")
+}
+
+enum GoalCategory {
+  SLEEP
+  RECOVERY
+  TRAINING
+  NUTRITION
+  BODY
+  HABIT
+}
+
+model Goal {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      GoalCategory
+  title         String
+  smart         Json         // {specific, measurable, achievable, relevant, timeBound}
+  targetValue   Float?
+  unit          String?
+  startDate     DateTime     @default(now())
+  endDate       DateTime?
+  active        Boolean      @default(true)
+  difficulty    Int          @default(3) // 1–5, auto-tuned
+  adherencePct  Float        @default(0)
+  createdBy     String       @default("user") // user | ai
+}
+
+model Insight {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date            DateTime
+  recoveryStatus  String   // optimal | adequate | compromised | poor
+  trainingRec     String
+  nutritionRec    String
+  sleepRec        String
+  goalAdjustment  String?
+  riskFlags       String[] // [overtraining, underfueling, poor_sleep, ...]
+  summary         String
+  payload         Json?
+  @@unique([userId, date])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   // user | assistant | system
+  content   String
+  createdAt DateTime @default(now())
+}

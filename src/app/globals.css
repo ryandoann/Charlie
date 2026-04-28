@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  @apply bg-bg text-ink antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: rgba(124, 242, 200, 0.25);
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #23272f;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: #2c313a; }
+
+@layer components {
+  .card {
+    @apply bg-bg-raised border border-border rounded-2xl shadow-card;
+  }
+  .card-pad {
+    @apply card p-5;
+  }
+  .stat-label {
+    @apply text-xs uppercase tracking-wider text-ink-faint;
+  }
+  .stat-value {
+    @apply text-3xl font-semibold tabular-nums;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs border border-border bg-bg-subtle text-ink-muted;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-ink-muted hover:text-ink hover:bg-bg-hover transition;
+  }
+  .nav-link-active {
+    @apply text-ink bg-bg-hover;
+  }
+  .input {
+    @apply w-full bg-bg-subtle border border-border rounded-lg px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-accent/60;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-bg hover:bg-accent/90;
+  }
+  .btn-ghost {
+    @apply btn border border-border text-ink hover:bg-bg-hover;
+  }
+}
