@@ -1,15 +1,17 @@
 import { cn } from "@/lib/utils";
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+interface CardProps {
   title?: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
+  className?: string;
+  children?: ReactNode;
 }
 
-export function Card({ title, subtitle, action, className, children, ...rest }: CardProps) {
+export function Card({ title, subtitle, action, className, children }: CardProps) {
   return (
-    <div className={cn("card-pad", className)} {...rest}>
+    <div className={cn("card-pad", className)}>
       {(title || action) && (
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
